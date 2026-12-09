@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAPPORT PLANÉTAIRE // K41</title>
+    <!-- Police JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Three.js & OrbitControls via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        :root {
+            --bg-void: #08080a;
+            --bg-panel: rgba(16, 16, 20, 0.92);
+            --border-subtle: #24242c;
+            --text-main: #d4d4d8;
+            --text-muted: #71717a;
+            --accent-ember: #ff5500;
+            --accent-glow: rgba(255, 85, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Effet scanlines appliqué UNIQUEMENT sur les panneaux HUD (jamais sur le canvas 3D) */
+        .hud-scanlines {
+            background-image: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.28) 50%
+            );
+            background-size: 100% 4px;
+        }
+
+        /* Canvas 3D plein écran */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* Calque des marqueurs 3D projetés en 2D via GPU */
+        #poi-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .poi-marker {
+            position: absolute;
+            top: 0;
+            left: 0;
+            will-change: transform, opacity;
+            pointer-events: auto;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: none;
+            border: none;
+            font-family: inherit;
+            color: var(--text-main);
+            transition: opacity 0.2s ease;
+        }
+
+        .poi-marker.hidden-behind {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        .poi-dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background-color: rgba(255, 85, 0, 0.25);
+            border: 2px solid var(--accent-ember);
+            box-shadow: 0 0 10px var(--accent-ember);
+            position: relative;
+            flex-shrink: 0;
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+
+        .poi-dot::after {
+            content: '';
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 85, 0, 0.55);
+            animation: ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+            75%, 100% {
+                transform: scale(1.85);
+                opacity: 0;
+            }
+        }
+
+        .poi-marker:hover .poi-dot,
+        .poi-marker.active .poi-dot {
+            background-color: var(--accent-ember);
+            transform: scale(1.25);
+        }
+
+        .poi-tag {
+            background-color: rgba(16, 16, 20, 0.92);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            padding: 0.24rem 0.55rem;
+            font-size: 0.68rem;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .poi-marker:hover .poi-tag,
+        .poi-marker.active .poi-tag {
+            border-color: var(--accent-ember);
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(255, 85, 0, 0.28);
+        }
+
+        /* Barre supérieure HUD */
+        .hud-top {
+            position: fixed;
+            top: 1.25rem;
+            left: 1.25rem;
+            right: 1.25rem;
+            z-index: 25;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            pointer-events: none;
+        }
+
+        .back-btn {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 0.65rem 1rem;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.76rem;
+            letter-spacing: 0.04em;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            border-color: var(--accent-ember);
+            color: var(--accent-ember);
+            box-shadow: 0 0 15px rgba(255, 85, 0, 0.22);
+        }
+
+        .planet-header {
+            pointer-events: auto;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 0.65rem 1.1rem;
+            text-align: right;
+        }
+
+        .planet-header h1 {
+            font-size: 0.95rem;
+            color: var(--accent-ember);
+            text-shadow: 0 0 10px var(--accent-glow);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .planet-header p {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+        }
+
+        /* Panneau d'inspection technique */
+        .inspector-panel {
+            position: fixed;
+            top: 5.5rem;
+            right: 1.25rem;
+            width: 365px;
+            max-width: calc(100vw - 2.5rem);
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 1.2rem;
+            z-index: 25;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+            transition: border-color 0.25s ease;
+        }
+
+        .inspector-panel.has-selection {
+            border-color: rgba(255, 85, 0, 0.55);
+        }
+
+        .inspector-kicker {
+            font-size: 0.65rem;
+            color: var(--accent-ember);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.35rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .inspector-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #f4f4f5;
+            margin-bottom: 0.85rem;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .metrics-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.55rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .metric-item {
+            background-color: rgba(8, 8, 10, 0.65);
+            border: 1px solid #1c1c24;
+            border-radius: 4px;
+            padding: 0.48rem 0.65rem;
+        }
+
+        .metric-label {
+            display: block;
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .metric-val {
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: #f4f4f5;
+            margin-top: 0.15rem;
+            display: block;
+        }
+
+        .metric-val.alert {
+            color: var(--accent-ember);
+        }
+
+        .inspector-desc {
+            font-size: 0.78rem;
+            line-height: 1.62;
+            color: var(--text-main);
+        }
+
+        /* Barre de navigation inférieure */
+        .nav-dock {
+            position: fixed;
+            bottom: 1.25rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 25;
+            width: calc(100vw - 2.5rem);
+            max-width: 960px;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 0.7rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .nav-dock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 0.25rem;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .global-view-btn {
+            background-color: rgba(255, 85, 0, 0.08);
+            border: 1px solid rgba(255, 85, 0, 0.45);
+            color: var(--accent-ember);
+            font-family: inherit;
+            font-size: 0.65rem;
+            font-weight: 500;
+            padding: 0.22rem 0.65rem;
+            border-radius: 4px;
+            cursor: pointer;
+            letter-spacing: 0.06em;
+            transition: all 0.2s ease;
+        }
+
+        .global-view-btn:hover {
+            background-color: var(--accent-ember);
+            color: var(--bg-void);
+            font-weight: 700;
+        }
+
+        .nav-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .nav-item-btn {
+            background-color: rgba(8, 8, 10, 0.8);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            padding: 0.58rem 0.7rem;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.69rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .nav-item-btn:hover {
+            border-color: #3f3f4e;
+            background-color: #15151b;
+        }
+
+        .nav-item-btn.active {
+            border-color: var(--accent-ember);
+            background-color: rgba(255, 85, 0, 0.14);
+            box-shadow: 0 0 12px rgba(255, 85, 0, 0.22);
+        }
+
+        .nav-item-code {
+            font-size: 0.6rem;
+            color: var(--accent-ember);
+            font-weight: 700;
+        }
+
+        .nav-item-name {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        @media (max-width: 840px) {
+            .nav-buttons {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .inspector-panel {
+                top: auto;
+                bottom: 9.8rem;
+                right: 1.25rem;
+                left: 1.25rem;
+                width: auto;
+                max-width: none;
+                padding: 0.9rem;
+            }
+            .planet-header {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Scène WebGL 3D (sans scanlines ni bumpMap pour un rendu parfaitement stable) -->
+    <div id="canvas-container"></div>
+
+    <!-- Calque des infobulles 3D projetées -->
+    <div id="poi-layer"></div>
+
+    <!-- En-tête HUD -->
+    <header class="hud-top">
+        <a href="index.html" class="back-btn hud-scanlines">← RETOUR AUX ARCHIVES</a>
+        <div class="planet-header hud-scanlines">
+            <h1>RAPPORT PLANÉTAIRE // K41</h1>
+            <p>Télémétrie environnementale &amp; relevés de surface</p>
+        </div>
+    </header>
+
+    <!-- Panneau d'inspection des relevés -->
+    <aside class="inspector-panel hud-scanlines" id="inspector-panel" aria-live="polite">
+        <div class="inspector-kicker">
+            <span id="insp-kicker">RELEVÉ PLANÉTAIRE GLOBAL</span>
+            <span id="insp-coords">SECTEUR HORS-CARTE</span>
+        </div>
+        <h2 class="inspector-title" id="insp-title">K41 — TELLURIQUE HOSTILE</h2>
+        <div class="metrics-list" id="insp-metrics">
+            <div class="metric-item">
+                <span class="metric-label">Gravité</span>
+                <span class="metric-val alert">1.84 g [ÉLEVÉE]</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Atmosphère</span>
+                <span class="metric-val">Poussière d'ambre</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Fréquence Balise</span>
+                <span class="metric-val alert">404.8 MHz [MUETTE]</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Statut Zone</span>
+                <span class="metric-val">ABANDONNÉE</span>
+            </div>
+        </div>
+        <p class="inspector-desc" id="insp-desc">
+            Astre rocheux massif enveloppé d'une épaisse couche de poussière d'ambre ferreuse. Faites pivoter le globe ou sélectionnez un point d'intérêt pour inspecter les relevés de surface enregistrés avant le départ de l'unité.
+        </p>
+    </aside>
+
+    <!-- Barre de navigation inférieure -->
+    <nav class="nav-dock hud-scanlines" aria-label="Points d'intérêt K41">
+        <div class="nav-dock-header">
+            <span>POINTS D'INTÉRÊT DE SURFACE [4]</span>
+            <button type="button" id="global-view-btn" class="global-view-btn">VUE GLOBALE</button>
+        </div>
+        <div class="nav-buttons" id="nav-buttons"></div>
+    </nav>
+
+    <script>
+        // --- 1. DONNÉES DE RÉFÉRENCE ET POINTS D'INTÉRÊT ---
+        const globalReport = {
+            kicker: "RELEVÉ PLANÉTAIRE GLOBAL",
+            coords: "SECTEUR HORS-CARTE",
+            title: "K41 — TELLURIQUE HOSTILE",
+            metrics: [
+                { label: "Gravité", val: "1.84 g [ÉLEVÉE]", alert: true },
+                { label: "Atmosphère", val: "Poussière d'ambre", alert: false },
+                { label: "Fréquence Balise", val: "404.8 MHz [MUETTE]", alert: true },
+                { label: "Statut Zone", val: "ABANDONNÉE", alert: false }
+            ],
+            desc: "Astre rocheux massif enveloppé d'une épaisse couche de poussière d'ambre ferreuse. Faites pivoter le globe ou sélectionnez un point d'intérêt pour inspecter les relevés de surface enregistrés avant le départ de l'unité."
+        };
+
+        const poiData = [
+            {
+                id: "balise-sec04",
+                code: "POI // 01",
+                shortName: "BALISE DE DÉTRESSE // SECTEUR 04",
+                title: "BALISE DE DÉTRESSE // SECTEUR 04",
+                coords: "04°18'N 028°40'E",
+                lat: 10,
+                lon: 28,
+                metrics: [
+                    { label: "Signal 404.8 MHz", val: "COUPÉ [JOUR 1 460]", alert: true },
+                    { label: "Durée d'attente", val: "4 ANS [1 460 J]", alert: false },
+                    { label: "État Balise", val: "SECTIONNÉE", alert: true },
+                    { label: "Zone", val: "ATTERRISSAGE INIT.", alert: false }
+                ],
+                desc: "Zone d'atterrissage initiale où la balise de détresse a émis toutes les trente secondes sur 404.8 MHz pendant quatre ans. Le système a été volontairement coupé et démonté au Jour 1 460 pour alimenter la surcharge du réacteur."
+            },
+            {
+                id: "depression-ambre",
+                code: "POI // 02",
+                shortName: "DÉPRESSION D'AMBRE",
+                title: "DÉPRESSION D'AMBRE",
+                coords: "32°45'N 142°10'W",
+                lat: 32,
+                lon: -142,
+                metrics: [
+                    { label: "Visibilité", val: "RÉDUITE [< 15 M]", alert: true },
+                    { label: "Suspension", val: "Poussières ferreuses", alert: false },
+                    { label: "Interférences", val: "BRUIT BLANC", alert: true },
+                    { label: "Relief", val: "BASSIN PROFOND", alert: false }
+                ],
+                desc: "Vaste cratère saturé de poussières ferreuses et minérales d'ambre en suspension permanente. L'opacité atmosphérique bloque presque toute lumière stellaire et sature les capteurs radio en parasites continus."
+            },
+            {
+                id: "anomalie-grav",
+                code: "POI // 03",
+                shortName: "ANOMALIE GRAVITATIONNELLE",
+                title: "ANOMALIE GRAVITATIONNELLE",
+                coords: "36°12'S 054°20'W",
+                lat: -36,
+                lon: -54,
+                metrics: [
+                    { label: "Champ Grav.", val: "1.84 g [EXTRÊME]", alert: true },
+                    { label: "Chronométrie", val: "DÉRIVE NOTABLE", alert: true },
+                    { label: "Densité Sous-Sol", val: "ANORMALE", alert: false },
+                    { label: "Réf. Archive", val: "LOG #084", alert: false }
+                ],
+                desc: "Concentration de masse souterraine portant la gravité locale à 1.84 g. Ce puits gravitationnel induit une dérive chronométrique notable des horloges de bord et une fatigue physique extrême consignée au Jour 1 095."
+            },
+            {
+                id: "trajectoire-arrachement",
+                code: "POI // 04",
+                shortName: "TRAJECTOIRE D'ARRACHEMENT",
+                title: "TRAJECTOIRE D'ARRACHEMENT",
+                coords: "14°50'S 118°35'E",
+                lat: -15,
+                lon: 118,
+                metrics: [
+                    { label: "Réacteur", val: "SURCHARGE CRITIQUE", alert: true },
+                    { label: "Réf. Archive", val: "LOG #113 [DÉPART]", alert: true },
+                    { label: "Carburant", val: "RÉSERVE ÉPUISÉE", alert: false },
+                    { label: "Trajectoire", val: "HORS-SECTEUR", alert: false }
+                ],
+                desc: "Couloir d'extraction thermique creusé dans la haute atmosphère lors du décollage d'urgence (LOG #113). L'unité a redirigé toute l'énergie des systèmes de survie vers le réacteur pour s'arracher à l'orbite de K41."
+            }
+        ];
+
+        // --- 2. INITIALISATION SCÈNE THREE.JS ANTI-CLIGNOTEMENT ---
+        const container = document.getElementById("canvas-container");
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 50);
+        const DEFAULT_CAM_POS = new THREE.Vector3(0, 1.15, 6.2);
+        camera.position.copy(DEFAULT_CAM_POS);
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: "high-performance"
+        });
+        renderer.setClearColor(0x08080a, 1);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // Contrôles orbitaux fluides (souris + tactile)
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.enablePan = false;
+        controls.minDistance = 3.2;
+        controls.maxDistance = 10.5;
+        controls.rotateSpeed = 0.65;
+        controls.zoomSpeed = 0.85;
+
+        // --- 3. TEXTURE PROCÉDURALE HAUTE RÉSOLUTION LISSÉE (SANS BUMPMAP) ---
+        function createSmoothPlanetTexture() {
+            const width = 1024;
+            const height = 512;
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+
+            // Dégradé latitudinal doux de base
+            const baseGrad = ctx.createLinearGradient(0, 0, 0, height);
+            baseGrad.addColorStop(0, "#121013");
+            baseGrad.addColorStop(0.25, "#1f1714");
+            baseGrad.addColorStop(0.5, "#2b1c14");
+            baseGrad.addColorStop(0.75, "#1e1613");
+            baseGrad.addColorStop(1, "#121013");
+            ctx.fillStyle = baseGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Strates atmosphériques et dépressions d'ambre (dégradés radiaux doux sans bords durs)
+            for (let i = 0; i < 420; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * height;
+                const radius = 24 + Math.random() * 95;
+                const isAmber = Math.random() > 0.48;
+
+                const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+                if (isAmber) {
+                    grad.addColorStop(0, "rgba(184, 84, 24, 0.14)");
+                    grad.addColorStop(0.55, "rgba(130, 56, 16, 0.06)");
+                    grad.addColorStop(1, "rgba(130, 56, 16, 0)");
+                } else {
+                    grad.addColorStop(0, "rgba(10, 10, 14, 0.22)");
+                    grad.addColorStop(0.6, "rgba(14, 14, 18, 0.08)");
+                    grad.addColorStop(1, "rgba(14, 14, 18, 0)");
+                }
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(1.6, 0.65);
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Bassins d'impact lissés (sans lignes fines susceptibles de scintiller)
+            for (let c = 0; c < 45; c++) {
+                const cx = Math.random() * width;
+                const cy = 40 + Math.random() * (height - 80);
+                const cr = 8 + Math.random() * 26;
+
+                const craterGrad = ctx.createRadialGradient(cx, cy, cr * 0.2, cx, cy, cr);
+                craterGrad.addColorStop(0, "rgba(9, 9, 12, 0.35)");
+                craterGrad.addColorStop(0.75, "rgba(210, 95, 30, 0.12)");
+                craterGrad.addColorStop(1, "rgba(210, 95, 30, 0)");
+
+                ctx.fillStyle = craterGrad;
+                ctx.beginPath();
+                ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.ClampToEdgeWrapping;
+            texture.generateMipmaps = true;
+            texture.minFilter = THREE.LinearMipmapLinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+            return texture;
+        }
+
+        const planetGroup = new THREE.Group();
+        scene.add(planetGroup);
+
+        const PLANET_RADIUS = 1.85;
+        const planetGeo = new THREE.SphereGeometry(PLANET_RADIUS, 72, 72);
+        const planetMat = new THREE.MeshStandardMaterial({
+            map: createSmoothPlanetTexture(),
+            roughness: 0.88,
+            metalness: 0.08
+        });
+        const planetMesh = new THREE.Mesh(planetGeo, planetMat);
+        planetGroup.add(planetMesh);
+
+        // Halo atmosphérique ambré doux autour de la sphère (rayon espacé pour éviter tout z-fighting)
+        const atmoGeo = new THREE.SphereGeometry(PLANET_RADIUS * 1.14, 64, 64);
+        const atmoMat = new THREE.ShaderMaterial({
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            side: THREE.BackSide,
+            depthWrite: false,
+            uniforms: {
+                glowColor: { value: new THREE.Color(0xff5500) }
+            },
+            vertexShader: `
+                varying vec3 vNormal;
+                void main() {
+                    vNormal = normalize(normalMatrix * normal);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 glowColor;
+                varying vec3 vNormal;
+                void main() {
+                    float rim = clamp(0.65 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0, 1.0);
+                    float intensity = pow(rim, 3.0);
+                    gl_FragColor = vec4(glowColor, intensity * 0.78);
+                }
+            `
+        });
+        const atmosphereMesh = new THREE.Mesh(atmoGeo, atmoMat);
+        planetGroup.add(atmosphereMesh);
+
+        // Éclairage directionnel + hémisphérique doux (contraste équilibré sans bruit)
+        const hemiLight = new THREE.HemisphereLight(0x523426, 0x101016, 0.95);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffb884, 1.65);
+        sunLight.position.set(5.5, 2.8, 4.8);
+        scene.add(sunLight);
+
+        const rimLight = new THREE.DirectionalLight(0xff5500, 0.55);
+        rimLight.position.set(-4.5, -2.0, -3.5);
+        scene.add(rimLight);
+
+        // --- 4. POINTS D'INTÉRÊT (POI) & PROJECTION GPU ---
+        function latLonToVector3(lat, lon, radius) {
+            const phi = (90 - lat) * (Math.PI / 180);
+            const theta = (lon + 180) * (Math.PI / 180);
+            return new THREE.Vector3(
+                -(radius * Math.sin(phi) * Math.cos(theta)),
+                radius * Math.cos(phi),
+                radius * Math.sin(phi) * Math.sin(theta)
+            );
+        }
+
+        const poiLayer = document.getElementById("poi-layer");
+        const navButtonsContainer = document.getElementById("nav-buttons");
+        const poiObjects = [];
+
+        let activePoiId = null;
+        let autoRotate = true;
+        let userInteracting = false;
+        let targetCameraPos = null;
+
+        poiData.forEach((poi) => {
+            const anchor = new THREE.Object3D();
+            anchor.position.copy(latLonToVector3(poi.lat, poi.lon, PLANET_RADIUS + 0.03));
+            planetGroup.add(anchor);
+
+            const markerBtn = document.createElement("button");
+            markerBtn.type = "button";
+            markerBtn.className = "poi-marker";
+            markerBtn.innerHTML = `
+                <span class="poi-dot"></span>
+                <span class="poi-tag">${poi.shortName}</span>
+            `;
+            markerBtn.addEventListener("click", () => selectPoi(poi.id));
+            poiLayer.appendChild(markerBtn);
+
+            const navBtn = document.createElement("button");
+            navBtn.type = "button";
+            navBtn.className = "nav-item-btn";
+            navBtn.innerHTML = `
+                <span class="nav-item-code">${poi.code}</span>
+                <span class="nav-item-name">${poi.shortName}</span>
+            `;
+            navBtn.addEventListener("click", () => selectPoi(poi.id));
+            navButtonsContainer.appendChild(navBtn);
+
+            poiObjects.push({
+                data: poi,
+                anchor,
+                markerBtn,
+                navBtn,
+                smoothX: null,
+                smoothY: null
+            });
+        });
+
+        // --- 5. GESTION DU PANNEAU HUD ET CAMÉRA ---
+        const inspectorPanel = document.getElementById("inspector-panel");
+        const inspKicker = document.getElementById("insp-kicker");
+        const inspCoords = document.getElementById("insp-coords");
+        const inspTitle = document.getElementById("insp-title");
+        const inspMetrics = document.getElementById("insp-metrics");
+        const inspDesc = document.getElementById("insp-desc");
+
+        function renderPanelContent(info, isSelection) {
+            inspectorPanel.classList.toggle("has-selection", isSelection);
+            inspKicker.textContent = info.kicker;
+            inspCoords.textContent = info.coords;
+            inspTitle.textContent = info.title;
+            inspDesc.textContent = info.desc;
+            inspMetrics.innerHTML = info.metrics.map(m => `
+                <div class="metric-item">
+                    <span class="metric-label">${m.label}</span>
+                    <span class="metric-val ${m.alert ? 'alert' : ''}">${m.val}</span>
+                </div>
+            `).join("");
+        }
+
+        function selectPoi(id) {
+            const target = poiObjects.find(p => p.data.id === id);
+            if (!target) return;
+
+            activePoiId = id;
+            autoRotate = false;
+
+            poiObjects.forEach(p => {
+                const selected = p.data.id === id;
+                p.markerBtn.classList.toggle("active", selected);
+                p.navBtn.classList.toggle("active", selected);
+            });
+
+            renderPanelContent({
+                kicker: `${target.data.code} // ANALYSE CIBLÉE`,
+                coords: target.data.coords,
+                title: target.data.title,
+                metrics: target.data.metrics,
+                desc: target.data.desc
+            }, true);
+
+            planetGroup.updateMatrixWorld();
+            const worldPos = new THREE.Vector3();
+            target.anchor.getWorldPosition(worldPos);
+            targetCameraPos = worldPos.clone().normalize().multiplyScalar(4.85);
+        }
+
+        // Bouton VUE GLOBALE : réinitialise la caméra et relance la rotation douce
+        document.getElementById("global-view-btn").addEventListener("click", () => {
+            activePoiId = null;
+            autoRotate = true;
+            poiObjects.forEach(p => {
+                p.markerBtn.classList.remove("active");
+                p.navBtn.classList.remove("active");
+            });
+            renderPanelContent(globalReport, false);
+            targetCameraPos = DEFAULT_CAM_POS.clone();
+        });
+
+        controls.addEventListener("start", () => {
+            userInteracting = true;
+            autoRotate = false;
+            targetCameraPos = null;
+        });
+
+        controls.addEventListener("end", () => {
+            userInteracting = false;
+            if (!activePoiId) {
+                autoRotate = true;
+            }
+        });
+
+        // --- 6. BOUCLE DE RENDU & OCCULTATION HORIZON ---
+        const worldVec = new THREE.Vector3();
+        const surfaceNormal = new THREE.Vector3();
+        const cameraToPoi = new THREE.Vector3();
+        const projected = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (autoRotate && !userInteracting && !activePoiId) {
+                planetGroup.rotation.y += 0.0014;
+            }
+
+            if (targetCameraPos) {
+                camera.position.lerp(targetCameraPos, 0.06);
+                if (camera.position.distanceTo(targetCameraPos) < 0.03) {
+                    camera.position.copy(targetCameraPos);
+                    targetCameraPos = null;
+                }
+            }
+
+            controls.update();
+            planetGroup.updateMatrixWorld();
+
+            const halfW = window.innerWidth * 0.5;
+            const halfH = window.innerHeight * 0.5;
+
+            poiObjects.forEach((item) => {
+                item.anchor.getWorldPosition(worldVec);
+
+                surfaceNormal.copy(worldVec).normalize();
+                cameraToPoi.subVectors(camera.position, worldVec).normalize();
+
+                // Produit scalaire : occultation propre derrière l'horizon de la sphère
+                const facingRatio = surfaceNormal.dot(cameraToPoi);
+
+                if (facingRatio <= 0.14) {
+                    item.markerBtn.classList.add("hidden-behind");
+                    item.smoothX = null;
+                    item.smoothY = null;
+                } else {
+                    item.markerBtn.classList.remove("hidden-behind");
+                    const alpha = Math.min(1, (facingRatio - 0.14) * 4);
+                    item.markerBtn.style.opacity = alpha.toFixed(2);
+
+                    projected.copy(worldVec).project(camera);
+                    const targetX = projected.x * halfW + halfW;
+                    const targetY = -projected.y * halfH + halfH;
+
+                    if (item.smoothX === null) {
+                        item.smoothX = targetX;
+                        item.smoothY = targetY;
+                    } else {
+                        item.smoothX += (targetX - item.smoothX) * 0.35;
+                        item.smoothY += (targetY - item.smoothY) * 0.35;
+                    }
+
+                    item.markerBtn.style.transform = `translate3d(${item.smoothX.toFixed(1)}px, ${item.smoothY.toFixed(1)}px, 0) translate(-50%, -50%)`;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        });
+
+        window.onload = function () {
+            animate();
+        };
+    </script>
+</body>
+</html>
