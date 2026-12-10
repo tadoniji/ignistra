@@ -421,11 +421,11 @@
             <span id="insp-kicker">RELEVÉ PLANÉTAIRE GLOBAL</span>
             <span id="insp-coords">SECTEUR HORS-CARTE</span>
         </div>
-        <h2 class="inspector-title" id="insp-title">K41 — TELLURIQUE HOSTILE</h2>
+        <h2 class="inspector-title" id="insp-title">K41</h2>
         <div class="metrics-list" id="insp-metrics">
             <div class="metric-item">
                 <span class="metric-label">Gravité</span>
-                <span class="metric-val alert">1.84 g [ÉLEVÉE]</span>
+                <span class="metric-val alert">1.84 g</span>
             </div>
             <div class="metric-item">
                 <span class="metric-label">Atmosphère</span>
@@ -433,7 +433,7 @@
             </div>
             <div class="metric-item">
                 <span class="metric-label">Fréquence Balise</span>
-                <span class="metric-val alert">404.8 MHz [MUETTE]</span>
+                <span class="metric-val alert">404.8 MHz</span>
             </div>
             <div class="metric-item">
                 <span class="metric-label">Statut Zone</span>
@@ -448,7 +448,7 @@
     <!-- Barre de navigation inférieure -->
     <nav class="nav-dock hud-scanlines" aria-label="Points d'intérêt K41">
         <div class="nav-dock-header">
-            <span>POINTS D'INTÉRÊT DE SURFACE [4]</span>
+            <span>POINTS D'INTÉRÊT DE SURFACE</span>
             <button type="button" id="global-view-btn" class="global-view-btn">VUE GLOBALE</button>
         </div>
         <div class="nav-buttons" id="nav-buttons"></div>
@@ -461,9 +461,9 @@
             coords: "SECTEUR HORS-CARTE",
             title: "K41 — TELLURIQUE HOSTILE",
             metrics: [
-                { label: "Gravité", val: "1.84 g [ÉLEVÉE]", alert: true },
+                { label: "Gravité", val: "1.84 g", alert: true },
                 { label: "Atmosphère", val: "Poussière d'ambre", alert: false },
-                { label: "Fréquence Balise", val: "404.8 MHz [MUETTE]", alert: true },
+                { label: "Fréquence Balise", val: "404.8 MHz", alert: true },
                 { label: "Statut Zone", val: "ABANDONNÉE", alert: false }
             ],
             desc: "Astre rocheux massif enveloppé d'une épaisse couche de poussière d'ambre ferreuse. Faites pivoter le globe ou sélectionnez un point d'intérêt pour inspecter les relevés de surface enregistrés avant le départ de l'unité."
@@ -479,12 +479,12 @@
                 lat: 10,
                 lon: 28,
                 metrics: [
-                    { label: "Signal 404.8 MHz", val: "COUPÉ [JOUR 1 460]", alert: true },
-                    { label: "Durée d'attente", val: "4 ANS [1 460 J]", alert: false },
+                    { label: "Signal 404.8 MHz", val: "COUPÉ", alert: true },
+                    { label: "Durée d'attente", val: "278u [463 J]", alert: false },
                     { label: "État Balise", val: "SECTIONNÉE", alert: true },
-                    { label: "Zone", val: "ATTERRISSAGE INIT.", alert: false }
+                    { label: "Zone", val: "IGNIS INIT.", alert: false }
                 ],
-                desc: "Zone d'atterrissage initiale où la balise de détresse a émis toutes les trente secondes sur 404.8 MHz pendant quatre ans. Le système a été volontairement coupé et démonté au Jour 1 460 pour alimenter la surcharge du réacteur."
+                desc: "Dernier signal rapporté de la balise après extinction, le dernier signal a été émis il y a 463 jours 15 heures 28 minutes 15.014 secondes à l'édition de ce rapport."
             },
             {
                 id: "depression-ambre",
@@ -497,10 +497,10 @@
                 metrics: [
                     { label: "Visibilité", val: "RÉDUITE [< 15 M]", alert: true },
                     { label: "Suspension", val: "Poussières ferreuses", alert: false },
-                    { label: "Interférences", val: "BRUIT BLANC", alert: true },
-                    { label: "Relief", val: "BASSIN PROFOND", alert: false }
+                    { label: "Interférences", val: "Puissantes", alert: true },
+                    { label: "Relief", val: "Dépression", alert: false }
                 ],
-                desc: "Vaste cratère saturé de poussières ferreuses et minérales d'ambre en suspension permanente. L'opacité atmosphérique bloque presque toute lumière stellaire et sature les capteurs radio en parasites continus."
+                desc: "Relief typique sur K41 des dépressions remplies de poussières brûlantes."
             },
             {
                 id: "anomalie-grav",
@@ -511,12 +511,12 @@
                 lat: -36,
                 lon: -54,
                 metrics: [
-                    { label: "Champ Grav.", val: "1.84 g [EXTRÊME]", alert: true },
-                    { label: "Chronométrie", val: "DÉRIVE NOTABLE", alert: true },
+                    { label: "Champ Grav.", val: "1.84 g", alert: true },
+                    { label: "Chronométrie", val: "DÉRIVE +54u", alert: true },
                     { label: "Densité Sous-Sol", val: "ANORMALE", alert: false },
                     { label: "Réf. Archive", val: "LOG #084", alert: false }
                 ],
-                desc: "Concentration de masse souterraine portant la gravité locale à 1.84 g. Ce puits gravitationnel induit une dérive chronométrique notable des horloges de bord et une fatigue physique extrême consignée au Jour 1 095."
+                desc: "Sur cette zone de K41, une anomalie gravitationnelle a été répertoriée, la gravité déforme la temporalité relative de la zone."
             },
             {
                 id: "trajectoire-arrachement",
@@ -527,12 +527,12 @@
                 lat: -15,
                 lon: 118,
                 metrics: [
-                    { label: "Réacteur", val: "SURCHARGE CRITIQUE", alert: true },
-                    { label: "Réf. Archive", val: "LOG #113 [DÉPART]", alert: true },
-                    { label: "Carburant", val: "RÉSERVE ÉPUISÉE", alert: false },
-                    { label: "Trajectoire", val: "HORS-SECTEUR", alert: false }
+                    { label: "Réacteur", val: "ETAT CRITIQUE", alert: true },
+                    { label: "Réf. Archive", val: "LOG #113", alert: true },
+                    { label: "Carburant", val: "12% à u21", alert: false },
+                    { label: "Trajectoire", val: "HORS-SECTEUR / INDEFINIE", alert: false }
                 ],
-                desc: "Couloir d'extraction thermique creusé dans la haute atmosphère lors du décollage d'urgence (LOG #113). L'unité a redirigé toute l'énergie des systèmes de survie vers le réacteur pour s'arracher à l'orbite de K41."
+                desc: "Point de décollage déclaré dans les transmissions reçues de l'équipage. Trajectoire [Ac5dZ5f4e7fç5z544bhtGDG5DG&&54sf44FFD6544JSKjf875hf7655GFGFHS] - NO DATA"
             }
         ];
 
