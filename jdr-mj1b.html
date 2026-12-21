@@ -6,588 +6,1180 @@
   <title>IGNISTRA // Terminal MJ</title>
   <style>
     :root {
-      --bg: #06090e;
-      --panel: #0c121b;
-      --border: #1e2f42;
-      --text: #cbd5e1;
-      --muted: #64748b;
-      --cyan: #38bdf8;
-      --amber: #f59e0b;
-      --green: #10b981;
-      --font: 'Courier New', Courier, monospace;
+      --bg: #0b0b0c;
+      --surface: #111113;
+      --surface-alt: #161619;
+      --border: #26262a;
+      --border-strong: #3a3a40;
+      --text: #e4e4e7;
+      --muted: #8a8a93;
+      --accent: #d4a359;
+      --critical: #c85a53;
+      --valid: #6f9e7e;
+      --font: 'JetBrains Mono', 'IBM Plex Mono', 'Courier New', monospace;
     }
 
-    * { box-sizing: border-box; }
-    body {
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      border-radius: 0;
+    }
+
+    html, body {
       margin: 0;
+      padding: 0;
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
+      font-size: 12px;
+      line-height: 1.4;
+      height: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
       min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
+      overflow-x: hidden;
     }
 
+    @media (min-width: 960px) {
+      body {
+        height: 100dvh;
+        overflow: hidden;
+      }
+    }
+
+    /* Barre de commande supérieure (menu logiciel) */
     header {
-      background: var(--panel);
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
+      padding: 6px 12px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
       align-items: center;
       justify-content: space-between;
-    }
-
-    .brand { color: var(--amber); font-weight: bold; letter-spacing: 1px; }
-
-    .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-
-    input, button {
-      background: #101925;
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 7px 11px;
-      font-family: var(--font);
-      font-size: 0.85rem;
-    }
-
-    input { color: var(--cyan); text-transform: uppercase; width: 170px; }
-    button { cursor: pointer; }
-    button:hover { border-color: var(--cyan); color: var(--cyan); }
-    button.primary { border-color: var(--amber); color: var(--amber); font-weight: bold; }
-
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 14px;
-      padding: 14px;
-    }
-
-    @media (max-width: 900px) {
-      main { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
       gap: 12px;
-    }
-
-    .globe-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      min-height: 360px;
-      touch-action: none;
-    }
-
-    canvas#globe {
-      width: 100%;
-      max-width: 420px;
-      aspect-ratio: 1 / 1;
-      cursor: grab;
-    }
-
-    canvas#globe:active { cursor: grabbing; }
-
-    .legend {
-      display: flex;
       flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
       gap: 10px;
-      justify-content: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-right: 4px;
-      vertical-align: middle;
-    }
-
-    .section-title {
-      font-size: 0.75rem;
-      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 4px;
-      margin-top: 6px;
-    }
-
-    .seed-banner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #080d14;
-      border: 1px solid var(--amber);
-      padding: 8px 12px;
-      font-size: 1.05rem;
-      font-weight: bold;
-      color: var(--amber);
-      letter-spacing: 1px;
-    }
-
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      font-size: 0.82rem;
-    }
-
-    .meta-item {
-      background: #080d14;
-      border: 1px solid #162231;
-      padding: 6px 8px;
-    }
-
-    .meta-item span { display: block; color: var(--muted); font-size: 0.7rem; }
-
-    .list { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
-
-    .row {
-      background: #080d14;
-      border-left: 3px solid var(--cyan);
-      padding: 6px 9px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .row.true-key { border-left-color: var(--green); }
-    .row.boss-key { border-left-color: #f43f5e; }
-    .coord-badge {
-      background: rgba(56, 189, 248, 0.12);
-      color: var(--cyan);
-      padding: 2px 6px;
-      font-weight: bold;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11px;
+      color: var(--text);
       white-space: nowrap;
     }
 
-    .tag-ok { color: var(--green); font-weight: bold; }
-    .tag-boss { color: #f43f5e; font-weight: bold; }
-    .tag-fake { color: var(--muted); }
+    .brand-tag {
+      color: var(--muted);
+      border-left: 1px solid var(--border-strong);
+      padding-left: 10px;
+      font-weight: 400;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"],
+    button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 5px 10px;
+      font-family: var(--font);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    input[type="text"] {
+      width: 170px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="text"]::placeholder {
+      color: #52525b;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--surface-alt);
+    }
+
+    button:hover {
+      background: #1f1f24;
+      border-color: var(--text);
+    }
+
+    button:active {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    button.primary {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    button.copied {
+      border-color: var(--valid);
+      color: var(--valid);
+    }
+
+    /* Bandeau d'erreur technique */
+    .toast-bar {
+      display: none;
+      background: #1c1111;
+      border-bottom: 1px solid var(--critical);
+      color: #e69c97;
+      padding: 6px 12px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .toast-bar.visible {
+      display: block;
+    }
+
+    /* Grille principale asymétrique 1px */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(360px, 1fr);
+      min-height: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (max-width: 959px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Panneau gauche : Instrument cartographique / Globe */
+    .viewport-pane {
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 360px;
+    }
+
+    @media (max-width: 959px) {
+      .viewport-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .pane-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+
+    .seed-readout {
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+    }
+
+    .hue-readout {
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .globe-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      touch-action: none;
+      overflow: hidden;
+      min-height: 320px;
+    }
+
+    /* Réticule et graduations de bordure */
+    .reticle-label {
+      position: absolute;
+      font-size: 10px;
+      color: #52525b;
+      letter-spacing: 0.1em;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reticle-n { top: 8px; left: 50%; transform: translateX(-50%); }
+    .reticle-s { bottom: 8px; left: 50%; transform: translateX(-50%); }
+    .reticle-w { left: 10px; top: 50%; transform: translateY(-50%); }
+    .reticle-e { right: 10px; top: 50%; transform: translateY(-50%); }
+
+    canvas#globe {
+      display: block;
+      cursor: grab;
+      max-width: 100%;
+    }
+
+    canvas#globe:active {
+      cursor: grabbing;
+    }
+
+    .legend-bar {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 5px;
+      vertical-align: middle;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Panneau droit : Inspection & tableaux techniques */
+    .inspector-pane {
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .section {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-child {
+      border-bottom: none;
+    }
+
+    .section-head {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Grille Fiche Planète */
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (max-width: 520px) {
+      .kv-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kv-cell {
+      padding: 8px 12px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kv-cell:nth-child(2n) {
+      border-right: none;
+    }
+
+    .kv-grid .kv-cell:nth-last-child(-n+2) {
+      border-bottom: none;
+    }
+
+    @media (max-width: 520px) {
+      .kv-cell {
+        border-right: none;
+      }
+      .kv-grid .kv-cell:nth-last-child(2) {
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .kv-label {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .kv-val {
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kv-val.accent { color: var(--accent); }
+    .kv-val.critical { color: var(--critical); }
+    .kv-val.valid { color: var(--valid); }
+
+    /* Tableaux plats rigoureux */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.data-table th {
+      text-align: left;
+      font-weight: 400;
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 5px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    table.data-table td {
+      padding: 6px 12px;
+      border-bottom: 1px solid #1d1d21;
+      vertical-align: middle;
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table tr:hover td {
+      background: #17171b;
+    }
+
+    .col-coord {
+      width: 64px;
+      text-align: right;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .col-code {
+      width: 58px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .col-num {
+      width: 68px;
+      text-align: right;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-true {
+      color: var(--valid);
+      font-weight: 600;
+    }
+
+    .status-boss {
+      color: var(--critical);
+      font-weight: 600;
+    }
+
+    .status-fake {
+      color: var(--muted);
+    }
+
+    .status-spawn {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .status-danger {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .coord-chip {
+      display: inline-block;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      padding: 1px 6px;
+      min-width: 34px;
+      text-align: center;
+      letter-spacing: 0.08em;
+    }
   </style>
 </head>
 <body>
 
+  <!-- Barre de commande compacte -->
   <header>
-    <div class="brand">IGNISTRA // TERMINAL MJ ONLY</div>
+    <div class="brand">
+      <span>IGNISTRA</span>
+      <span class="brand-tag">TERMINAL MJ // CARTOGRAPHIE PLANÉTAIRE</span>
+    </div>
     <div class="controls">
-      <button class="primary" onclick="generateNewPlanet()">+ NOUVELLE GRAINE</button>
-      <input type="text" id="seedInput" placeholder="EX: TA043-K7R2S9X4" />
-      <button onclick="loadFromInput()">CHARGER</button>
-      <button onclick="copySeed()">COPIER</button>
+      <button type="button" class="primary" id="btnNew">Nouvelle graine</button>
+      <input type="text" id="seedInput" placeholder="TA043-K7R2S9X4" aria-label="Saisir une graine" />
+      <button type="button" id="btnLoad">Charger</button>
+      <button type="button" id="btnCopy">Copier</button>
     </div>
   </header>
 
+  <!-- Bandeau d'erreur technique -->
+  <div class="toast-bar" id="toastBar" role="alert"></div>
+
   <main>
-    <!-- PANNEAU GAUCHE : GLOBE INTERACTIF -->
-    <section class="card">
-      <div class="seed-banner">
-        <span id="seedText">---</span>
-        <span id="planetColorLabel" style="font-size:0.75rem; color:var(--muted);"></span>
+    <!-- Panneau gauche : Globe 2.5D -->
+    <section class="viewport-pane">
+      <div class="pane-bar">
+        <span class="seed-readout" id="seedText">---</span>
+        <span class="hue-readout" id="planetColorLabel">TEINTE: --- / COMPL.: ---</span>
       </div>
 
-      <div class="globe-wrap">
-        <canvas id="globe" width="500" height="500"></canvas>
+      <div class="globe-stage" id="globeWrap">
+        <span class="reticle-label reticle-n">LAT A (+72°)</span>
+        <span class="reticle-label reticle-s">LAT I (-72°)</span>
+        <span class="reticle-label reticle-w" id="rotLonLabel">LON 000°</span>
+        <span class="reticle-label reticle-e" id="rotLatLabel">INC +00°</span>
+        <canvas id="globe"></canvas>
       </div>
 
-      <div class="legend" id="legend">
-        <span><i class="dot" style="background:#38bdf8;"></i>Atterrissage</span>
-        <span><i class="dot" style="background:#94a3b8;"></i>Fausse balise</span>
-        <span><i class="dot" style="background:#10b981;"></i>Vraie clé / Boss</span>
-        <span><i class="dot" id="dangerDot"></i>Zone de danger (complémentaire)</span>
-      </div>
-      <div style="text-align:center; font-size:0.72rem; color:var(--muted);">
-        Glisser sur le globe pour tourner la longitude / inclinaison — Grille A–I (Nord→Sud) / 0–9 (0°→360°)
+      <div class="legend-bar">
+        <div class="legend-items">
+          <span><i class="swatch" style="background:#e4e4e7;"></i>Atterrissage</span>
+          <span><i class="swatch" style="background:#71717a;"></i>Balise leurre</span>
+          <span><i class="swatch" style="background:#6f9e7e;"></i>Vraie clé</span>
+          <span><i class="swatch" style="background:#c85a53;"></i>Clé + Boss</span>
+          <span><i class="swatch" id="dangerDot"></i>Zone danger (+180°)</span>
+        </div>
+        <span>Glisser pour orienter</span>
       </div>
     </section>
 
-    <!-- PANNEAU DROIT : DONNÉES MJ, POSITIONS, FAUNE & HABITANTS -->
-    <section class="card" style="overflow-y:auto; max-height: calc(100dvh - 85px);">
-      <div class="meta-grid" id="metaGrid"></div>
+    <!-- Panneau droit : Inspection structurée -->
+    <section class="inspector-pane">
+      <div class="section">
+        <div class="section-head">
+          <span>01 // Fiche planète</span>
+          <span id="idHeader">ID #---</span>
+        </div>
+        <div class="kv-grid" id="metaGrid"></div>
+      </div>
 
-      <div class="section-title">Positions des objets (A–I / 0–9)</div>
-      <div class="list" id="objectsList"></div>
+      <div class="section">
+        <div class="section-head">
+          <span>02 // Balises &amp; zones</span>
+          <span>Grille A–I / 0–9</span>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-code">Réf.</th>
+              <th>Désignation</th>
+              <th>Statut</th>
+              <th class="col-coord">Coord.</th>
+            </tr>
+          </thead>
+          <tbody id="objectsList"></tbody>
+        </table>
+      </div>
 
-      <div class="section-title">Faune générée (Créatures — style NMS)</div>
-      <div class="list" id="creaturesList"></div>
+      <div class="section">
+        <div class="section-head">
+          <span>03 // Faune répertoriée</span>
+          <span>4 spécimens</span>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Taxon</th>
+              <th>Comportement</th>
+              <th class="col-num">Taille</th>
+            </tr>
+          </thead>
+          <tbody id="creaturesList"></tbody>
+        </table>
+      </div>
 
-      <div class="section-title">Habitants / PNJ rencontrés</div>
-      <div class="list" id="inhabitantsList"></div>
+      <div class="section">
+        <div class="section-head">
+          <span>04 // Habitants / PNJ</span>
+          <span>3 contacts</span>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Identité</th>
+              <th>Espèce</th>
+              <th>Fonction</th>
+            </tr>
+          </thead>
+          <tbody id="inhabitantsList"></tbody>
+        </table>
+      </div>
     </section>
   </main>
 
   <script>
-    /* =========================================================================
-       1. TABLES IGNISTRA (TP, TD, COULEURS & GÉNÉRATION NMS)
-       ========================================================================= */
-    const LATS = "ABCDEFGHI"; // A = Nord, E = Équateur, I = Sud
+    (function () {
+      'use strict';
 
-    const TP = {
-      G: { name: "Glaciaire",   hue: 198, sat: 72, light: 54 },
-      R: { name: "Rocheuse",    hue: 28,  sat: 35, light: 48 },
-      D: { name: "Désertique",  hue: 42,  sat: 78, light: 52 },
-      A: { name: "Aride",       hue: 18,  sat: 68, light: 46 },
-      L: { name: "Luxuriante",  hue: 145, sat: 62, light: 42 },
-      B: { name: "Biorégulée",  hue: 172, sat: 65, light: 45 },
-      T: { name: "Anthropisée", hue: 222, sat: 62, light: 52 },
-      M: { name: "Effondrée",   hue: 285, sat: 48, light: 40 }
-    };
+      /* =====================================================================
+         1. TABLES DE RÉFÉRENCE IGNISTRA
+         ===================================================================== */
+      var LATS = 'ABCDEFGHI'; // 9 bandes de latitude du Nord (A) au Sud (I)
 
-    const TD = {
-      R: "Radioactif",
-      S: "Auditif",
-      P: "Physique",
-      M: "Mental",
-      C: "Calorique",
-      A: "Anthropique",
-      N: "Naturel",
-      B: "Biologique"
-    };
-
-    // Syllabes procédurales inspirées de No Man's Sky
-    const CREATURE_PRE = ["Xyl", "Kor", "Vra", "Zor", "Aet", "Nym", "Thal", "Qor", "Bel", "Syr", "Oph", "Kael", "Dra", "Vex", "Lum"];
-    const CREATURE_MID = ["'a", "i", "o", "u", "-k", "en", "ar", "ix", "ul", "an", "e"];
-    const CREATURE_SUF = ["thrax", "don", "vora", "moth", "nid", "vex", "gorn", "lyx", "sera", "kral", "poda", "rix", "lon", "zeth"];
-    const CREATURE_TRAITS = [
-      "Herbivore grégaire", "Prédateur nocturne", "Bioluminescent", "Territorial",
-      "Docile / curieux", "Fouisseur blindé", "Planeur magnétique", "Parasite sonore"
-    ];
-
-    const SPECIES = ["Korvax", "Gek", "Vy'keen", "Voyageur isolé", "Autophage", "Écho d'Aphelion"];
-    const NPC_PRE = ["Vek", "Nala", "Taro", "Kira", "Zan", "Oru", "Mek", "Sola", "Jor", "Ryn", "Dax", "Ena"];
-    const NPC_SUF = ["lon", "var", "tok", "seth", "rin", "mek", "kor", "da", "nax", "vel", "th", "or"];
-    const NPC_ROLES = [
-      "Cartographe échoué", "Ferrailleur de balises", "Analyste de la Mélodie",
-      "Marchand clandestin", "Gardien du relais", "Survivant traumatisé", "Chasseur de noyaux"
-    ];
-
-    /* =========================================================================
-       2. PRNG DÉTERMINISTE (MULBERRY32)
-       ========================================================================= */
-    function hashString(str) {
-      let h = 1779033703 ^ str.length;
-      for (let i = 0; i < str.length; i++) {
-        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
-        h = (h << 13) | (h >>> 19);
-      }
-      return ((h ^ (h >>> 16)) >>> 0);
-    }
-
-    function mulberry32(a) {
-      return function() {
-        let t = a += 0x6D2B79F5;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-
-    function pick(arr, rng) {
-      return arr[Math.floor(rng() * arr.length)];
-    }
-
-    function coordToLatLon(coord) {
-      // A (0) -> +72°, E (4) -> 0°, I (8) -> -72°
-      const latIdx = LATS.indexOf(coord[0]);
-      const lonIdx = parseInt(coord[1], 10);
-      const lat = ((4 - latIdx) / 4) * 72 * (Math.PI / 180);
-      const lon = (lonIdx / 10) * Math.PI * 2;
-      return { lat, lon };
-    }
-
-    function hsl(h, s, l, a = 1) {
-      return `hsla(${(h + 360) % 360}, ${s}%, ${l}%, ${a})`;
-    }
-
-    /* =========================================================================
-       3. GÉNÉRATION DE LA PLANÈTE
-       ========================================================================= */
-    let currentPlanet = null;
-    let rotLon = 0.6;
-    let rotLat = 0.25;
-
-    function randomSeed8() {
-      const chars = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-      let out = "";
-      for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
-    }
-
-    function generateNewPlanet() {
-      const tp = pick(Object.keys(TP), Math.random);
-      const td = pick(Object.keys(TD), Math.random);
-      const id = String(Math.floor(Math.random() * 999)).padStart(3, "0");
-      const installSeed = randomSeed8();
-      const fullSeed = `${tp}${td}${id}-${installSeed}`;
-      document.getElementById("seedInput").value = fullSeed;
-      buildPlanet(fullSeed);
-    }
-
-    function loadFromInput() {
-      const val = document.getElementById("seedInput").value.trim().toUpperCase();
-      if (!val) return;
-      buildPlanet(val);
-    }
-
-    function copySeed() {
-      if (!currentPlanet) return;
-      navigator.clipboard?.writeText(currentPlanet.fullSeed);
-    }
-
-    function buildPlanet(raw) {
-      const parts = raw.split("-");
-      if (parts.length !== 2 || parts[0].length < 5 || parts[1].length !== 8) {
-        alert("Format attendu : [TP][TD][ID à 3 chiffres]-[8 caractères], ex: TA043-K7R2S9X4");
-        return;
-      }
-
-      const [header, installSeed] = parts;
-      const tpKey = header[0];
-      const tdKey = header[1];
-      const idStr = header.slice(2, 5);
-      const idNum = parseInt(idStr, 10);
-
-      if (!TP[tpKey] || !TD[tdKey] || isNaN(idNum)) {
-        alert("Code planète/danger/ID invalide.");
-        return;
-      }
-
-      const rng = mulberry32(hashString(`${tpKey}${tdKey}${idStr}-${installSeed}`));
-
-      // Couleur de la planète et sa couleur complémentaire exacte (+180°) pour les zones de danger
-      const planetInfo = TP[tpKey];
-      const baseHue = planetInfo.hue;
-      const compHue = (baseHue + 180) % 360;
-
-      // Règle des clés
-      let keyMode = "NORMAL"; // 1 vraie clé
-      if (tpKey === "T") keyMode = "BOSS";
-      else if (tpKey === "M" || idNum % 5 === 0) keyMode = "NONE";
-
-      // 8 coordonnées uniques [A-I][0-9] : 0=Spawn, 1..5=Balises, 6..7=Zones de danger
-      const used = new Set();
-      while (used.size < 8) {
-        const la = LATS[Math.floor(rng() * LATS.length)];
-        const lo = Math.floor(rng() * 10);
-        used.add(`${la}${lo}`);
-      }
-      const coords = Array.from(used);
-
-      const trueKeyIdx = keyMode === "NONE" ? -1 : (1 + Math.floor(rng() * 5));
-
-      const spawn = coords[0];
-      const beacons = coords.slice(1, 6).map((c, idx) => ({
-        index: idx + 1,
-        coord: c,
-        isTrue: (idx + 1) === trueKeyIdx,
-        isBoss: (idx + 1) === trueKeyIdx && keyMode === "BOSS"
-      }));
-      const dangerZones = [coords[6], coords[7]];
-
-      // Faune (style No Man's Sky) : 4 créatures
-      const creatures = Array.from({ length: 4 }, () => {
-        const name = pick(CREATURE_PRE, rng) + pick(CREATURE_MID, rng) + pick(CREATURE_SUF, rng);
-        const trait = pick(CREATURE_TRAITS, rng);
-        const size = (0.4 + rng() * 5.2).toFixed(1) + " m";
-        return { name, trait, size };
-      });
-
-      // Habitants / PNJ : 3 individus
-      const inhabitants = Array.from({ length: 3 }, () => {
-        const name = `${pick(NPC_PRE, rng)}-${pick(NPC_SUF, rng)}`;
-        const species = pick(SPECIES, rng);
-        const role = pick(NPC_ROLES, rng);
-        return { name, species, role };
-      });
-
-      currentPlanet = {
-        fullSeed: `${tpKey}${tdKey}${idStr}-${installSeed}`,
-        tpKey, tdKey, idStr, installSeed,
-        planetInfo, baseHue, compHue,
-        keyMode, spawn, beacons, dangerZones,
-        creatures, inhabitants
+      var TP = {
+        G: { name: 'Glaciaire',   hue: 198, sat: 58, light: 48 },
+        R: { name: 'Rocheuse',    hue: 28,  sat: 30, light: 44 },
+        D: { name: 'Désertique',  hue: 42,  sat: 64, light: 46 },
+        A: { name: 'Aride',       hue: 18,  sat: 56, light: 42 },
+        L: { name: 'Luxuriante',  hue: 145, sat: 46, light: 38 },
+        B: { name: 'Biorégulée',  hue: 172, sat: 48, light: 40 },
+        T: { name: 'Anthropisée', hue: 222, sat: 48, light: 46 },
+        M: { name: 'Effondrée',   hue: 285, sat: 36, light: 36 }
       };
 
-      renderUI();
-      drawGlobe();
-    }
+      var TD = {
+        R: 'Radioactif',
+        S: 'Auditif',
+        P: 'Physique',
+        M: 'Mental',
+        C: 'Calorique',
+        A: 'Anthropique',
+        N: 'Naturel',
+        B: 'Biologique'
+      };
 
-    function renderUI() {
-      const p = currentPlanet;
-      document.getElementById("seedText").textContent = p.fullSeed;
-      document.getElementById("planetColorLabel").textContent =
-        `TP: ${p.planetInfo.name} (${p.baseHue}°) / Danger: ${p.compHue}°`;
-      document.getElementById("dangerDot").style.background = hsl(p.compHue, 90, 58);
+      // Syllabes pour les noms de créatures style No Man's Sky
+      var CREATURE_PRE = ['Xyl', 'Kor', 'Vra', 'Zor', 'Aet', 'Nym', 'Thal', 'Qor', 'Bel', 'Syr', 'Oph', 'Kael', 'Dra', 'Vex', 'Lum'];
+      var CREATURE_MID = ["'a", 'i', 'o', 'u', '-k', 'en', 'ar', 'ix', 'ul', 'an', 'e'];
+      var CREATURE_SUF = ['thrax', 'don', 'vora', 'moth', 'nid', 'vex', 'gorn', 'lyx', 'sera', 'kral', 'poda', 'rix', 'lon', 'zeth'];
+      var CREATURE_TRAITS = [
+        'Herbivore grégaire', 'Prédateur nocturne', 'Bioluminescent', 'Territorial',
+        'Docile / curieux', 'Fouisseur blindé', 'Planeur magnétique', 'Parasite sonore'
+      ];
 
-      let keySummary = "1 clé valide";
-      if (p.keyMode === "BOSS") keySummary = "1 clé unique (gardée par un BOSS)";
-      if (p.keyMode === "NONE") keySummary = "AUCUNE clé valide (5 leurres)";
+      // Habitants / PNJ
+      var SPECIES = ['Korvax', 'Gek', "Vy'keen", 'Voyageur isolé', 'Autophage', "Écho d'Aphelion"];
+      var NPC_PRE = ['Vek', 'Nala', 'Taro', 'Kira', 'Zan', 'Oru', 'Mek', 'Sola', 'Jor', 'Ryn', 'Dax', 'Ena'];
+      var NPC_SUF = ['lon', 'var', 'tok', 'seth', 'rin', 'mek', 'kor', 'da', 'nax', 'vel', 'th', 'or'];
+      var NPC_ROLES = [
+        'Cartographe échoué', 'Ferrailleur de balises', 'Analyste de la Mélodie',
+        'Marchand clandestin', 'Gardien du relais', 'Survivant traumatisé', 'Chasseur de noyaux'
+      ];
 
-      document.getElementById("metaGrid").innerHTML = `
-        <div class="meta-item"><span>TYPE DE PLANÈTE (${p.tpKey})</span>${p.planetInfo.name}</div>
-        <div class="meta-item"><span>TYPE DE DANGER (${p.tdKey})</span>${TD[p.tdKey]}</div>
-        <div class="meta-item"><span>IDENTIFIANT</span>#${p.idStr}</div>
-        <div class="meta-item"><span>STATUT DES CLÉS</span>${keySummary}</div>
-      `;
-
-      const objEl = document.getElementById("objectsList");
-      objEl.innerHTML = `
-        <div class="row">
-          <div><b>Point d'atterrissage</b> (Joueurs)</div>
-          <span class="coord-badge">${p.spawn}</span>
-        </div>
-      `;
-
-      p.beacons.forEach(b => {
-        const cls = b.isBoss ? "boss-key" : (b.isTrue ? "true-key" : "");
-        const tag = b.isBoss
-          ? `<span class="tag-boss">[VRAIE CLÉ + BOSS]</span>`
-          : b.isTrue
-            ? `<span class="tag-ok">[VRAIE CLÉ]</span>`
-            : `<span class="tag-fake">[fausse balise]</span>`;
-        objEl.innerHTML += `
-          <div class="row ${cls}">
-            <div>Balise #${b.index} ${tag}</div>
-            <span class="coord-badge">${b.coord}</span>
-          </div>
-        `;
-      });
-
-      p.dangerZones.forEach((dz, i) => {
-        objEl.innerHTML += `
-          <div class="row" style="border-left-color:${hsl(p.compHue, 90, 58)};">
-            <div>Zone de danger critique #${i + 1} (<b>${TD[p.tdKey]} renforcé</b>)</div>
-            <span class="coord-badge" style="color:${hsl(p.compHue, 95, 68)}; border-color:${hsl(p.compHue, 80, 50)};">${dz}</span>
-          </div>
-        `;
-      });
-
-      document.getElementById("creaturesList").innerHTML = p.creatures.map(c => `
-        <div class="row">
-          <div><b>${c.name}</b> — ${c.trait}</div>
-          <span style="color:var(--muted); font-size:0.75rem;">${c.size}</span>
-        </div>
-      `).join("");
-
-      document.getElementById("inhabitantsList").innerHTML = p.inhabitants.map(n => `
-        <div class="row">
-          <div><b>${n.name}</b> (${n.species}) — ${n.role}</div>
-        </div>
-      `).join("");
-    }
-
-    /* =========================================================================
-       4. RENDU DU GLOBE 2.5D INTERACTIF (ROTATION TACTILE/SOURIS)
-       ========================================================================= */
-    const canvas = document.getElementById("globe");
-    const ctx = canvas.getContext("2d");
-
-    function project(lat, lon, R, cx, cy) {
-      const dLon = lon - rotLon;
-      const cosLat = Math.cos(lat);
-      const sinLat = Math.sin(lat);
-      const cosRot = Math.cos(rotLat);
-      const sinRot = Math.sin(rotLat);
-
-      const x = R * cosLat * Math.sin(dLon);
-      const y = -R * (sinLat * cosRot - cosLat * Math.cos(dLon) * sinRot);
-      const z = sinLat * sinRot + cosLat * Math.cos(dLon) * cosRot;
-
-      return { x: cx + x, y: cy + y, z };
-    }
-
-    function drawGlobe() {
-      if (!currentPlanet) return;
-      const p = currentPlanet;
-      const W = canvas.width, H = canvas.height;
-      const cx = W / 2, cy = H / 2, R = 185;
-
-      ctx.clearRect(0, 0, W, H);
-
-      // Halo atmosphérique
-      const atmo = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 1.18);
-      atmo.addColorStop(0, hsl(p.baseHue, p.planetInfo.sat, p.planetInfo.light + 10, 0.35));
-      atmo.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = atmo;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Sphère principale colorée selon le type de planète
-      const sphere = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.32, R * 0.1, cx, cy, R);
-      sphere.addColorStop(0, hsl(p.baseHue, p.planetInfo.sat, p.planetInfo.light + 18));
-      sphere.addColorStop(0.55, hsl(p.baseHue, p.planetInfo.sat, p.planetInfo.light - 6));
-      sphere.addColorStop(1, hsl(p.baseHue, p.planetInfo.sat, 12));
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = sphere;
-      ctx.fill();
-
-      // Méridiens 0..9 et parallèles A..I
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
-      ctx.lineWidth = 1;
-
-      for (let i = 0; i < 9; i++) {
-        const lat = ((4 - i) / 4) * 72 * (Math.PI / 180);
-        ctx.beginPath();
-        let started = false;
-        for (let s = 0; s <= 64; s++) {
-          const lon = (s / 64) * Math.PI * 2;
-          const pt = project(lat, lon, R, cx, cy);
-          if (pt.z > 0) {
-            if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
-            else ctx.lineTo(pt.x, pt.y);
-          } else {
-            started = false;
-          }
+      /* =====================================================================
+         2. UTILITAIRES : PRNG MULBERRY32, HACHAGE & COORDONNÉES
+         ===================================================================== */
+      function hashString(str) {
+        var h = 1779033703 ^ str.length;
+        for (var i = 0; i < str.length; i++) {
+          h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+          h = (h << 13) | (h >>> 19);
         }
-        ctx.stroke();
+        return ((h ^ (h >>> 16)) >>> 0);
       }
 
-      for (let j = 0; j < 10; j++) {
-        const lon = (j / 10) * Math.PI * 2;
-        ctx.beginPath();
-        let started = false;
-        for (let s = -20; s <= 20; s++) {
-          const lat = (s / 20) * (Math.PI / 2);
-          const pt = project(lat, lon, R, cx, cy);
-          if (pt.z > 0) {
-            if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
-            else ctx.lineTo(pt.x, pt.y);
-          } else {
-            started = false;
-          }
-        }
-        ctx.stroke();
+      function mulberry32(a) {
+        return function () {
+          a = a | 0;
+          a = (a + 0x6D2B79F5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
       }
 
-      // Zones de danger critique (couleur complémentaire exacte)
-      p.dangerZones.forEach((dz, i) => {
-        const { lat, lon } = coordToLatLon(dz);
-        const pt = project(lat, lon, R, cx, cy);
-        if (pt.z > 0) {
-          const rad = 42 * (0.65 + 0.35 * pt.z);
-          const g = ctx.createRadialGradient(pt.x, pt.y, 4, pt.x, pt.y, rad);
-          g.addColorStop(0, hsl(p.compHue, 95, 58, 0.85));
-          g.addColorStop(0.5, hsl(p.compHue, 90, 50, 0.38));
-          g.addColorStop(1, hsl(p.compHue, 90, 50, 0));
-          ctx.fillStyle = g;
+      function pick(arr, rng) {
+        return arr[Math.floor(rng() * arr.length)];
+      }
+
+      function coordToLatLon(coord) {
+        var latIdx = LATS.indexOf(coord.charAt(0));
+        var lonIdx = parseInt(coord.charAt(1), 10);
+        var lat = ((4 - latIdx) / 4) * 72 * (Math.PI / 180);
+        var lon = (lonIdx / 10) * Math.PI * 2;
+        return { lat: lat, lon: lon };
+      }
+
+      function hsl(h, s, l, a) {
+        if (typeof a === 'undefined') a = 1;
+        return 'hsla(' + ((h + 360) % 360) + ', ' + s + '%, ' + l + '%, ' + a + ')';
+      }
+
+      /* =====================================================================
+         3. NOTIFICATIONS
+         ===================================================================== */
+      var toastTimer = null;
+      function showError(msg) {
+        var bar = document.getElementById('toastBar');
+        bar.textContent = '[ERR] ' + msg;
+        bar.classList.add('visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          bar.classList.remove('visible');
+        }, 4500);
+      }
+
+      function hideError() {
+        document.getElementById('toastBar').classList.remove('visible');
+      }
+
+      /* =====================================================================
+         4. GÉNÉRATION & CONSTRUCTION DE PLANÈTE
+         ===================================================================== */
+      var currentPlanet = null;
+      var rotLon = 0.6;
+      var rotLat = 0.25;
+
+      function randomSeed8() {
+        var chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        var out = '';
+        for (var i = 0; i < 8; i++) {
+          out += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return out;
+      }
+
+      function generateNewPlanet() {
+        var tpKeys = Object.keys(TP);
+        var tdKeys = Object.keys(TD);
+        var tp = tpKeys[Math.floor(Math.random() * tpKeys.length)];
+        var td = tdKeys[Math.floor(Math.random() * tdKeys.length)];
+        var num = Math.floor(Math.random() * 999);
+        var id = ('000' + num).slice(-3);
+        var fullSeed = tp + td + id + '-' + randomSeed8();
+        document.getElementById('seedInput').value = fullSeed;
+        buildPlanet(fullSeed);
+      }
+
+      function loadFromInput() {
+        var val = document.getElementById('seedInput').value.trim().toUpperCase();
+        if (!val) {
+          showError('Saisir ou coller une graine avant chargement.');
+          return;
+        }
+        buildPlanet(val);
+      }
+
+      function copySeed() {
+        if (!currentPlanet) return;
+        var text = currentPlanet.fullSeed;
+        var inp = document.getElementById('seedInput');
+        inp.value = text;
+        inp.select();
+        inp.setSelectionRange(0, text.length);
+        try {
+          document.execCommand('copy');
+        } catch (err) {
+          // Ignorer silencieusement si restreint
+        }
+        var btn = document.getElementById('btnCopy');
+        btn.textContent = 'Copié';
+        btn.classList.add('copied');
+        setTimeout(function () {
+          btn.textContent = 'Copier';
+          btn.classList.remove('copied');
+        }, 1100);
+      }
+
+      function buildPlanet(raw) {
+        try {
+          var parts = raw.split('-');
+          if (parts.length !== 2 || parts[0].length !== 5 || parts[1].length !== 8 || !/^[A-Z0-9]{8}$/.test(parts[1])) {
+            showError('Format invalide. Attendu : [TP][TD][ID 3 chiffres]-[8 chars alphanum], ex: TA043-K7R2S9X4');
+            return;
+          }
+
+          var header = parts[0];
+          var installSeed = parts[1];
+          var tpKey = header.charAt(0);
+          var tdKey = header.charAt(1);
+          var idStr = header.slice(2, 5);
+
+          if (!TP[tpKey] || !TD[tdKey] || !/^\d{3}$/.test(idStr)) {
+            showError('Code planète (TP), danger (TD) ou identifiant (#ID) invalide.');
+            return;
+          }
+
+          hideError();
+
+          var idNum = parseInt(idStr, 10);
+          var fullSeed = tpKey + tdKey + idStr + '-' + installSeed;
+          var rng = mulberry32(hashString(fullSeed));
+
+          var planetInfo = TP[tpKey];
+          var baseHue = planetInfo.hue;
+          var compHue = (baseHue + 180) % 360;
+
+          // Règles exactes des clés
+          var keyMode = 'NORMAL';
+          if (tpKey === 'T') {
+            keyMode = 'BOSS';
+          } else if (tpKey === 'M' || idNum % 5 === 0) {
+            keyMode = 'NONE';
+          }
+
+          // 8 coordonnées uniques [A-I][0-9]
+          var used = [];
+          while (used.length < 8) {
+            var la = LATS.charAt(Math.floor(rng() * LATS.length));
+            var lo = Math.floor(rng() * 10);
+            var coord = la + lo;
+            if (used.indexOf(coord) === -1) {
+              used.push(coord);
+            }
+          }
+
+          var trueKeyIdx = keyMode === 'NONE' ? -1 : (1 + Math.floor(rng() * 5));
+
+          var spawn = used[0];
+          var beacons = [];
+          for (var i = 0; i < 5; i++) {
+            beacons.push({
+              index: i + 1,
+              coord: used[i + 1],
+              isTrue: (i + 1) === trueKeyIdx,
+              isBoss: (i + 1) === trueKeyIdx && keyMode === 'BOSS'
+            });
+          }
+          var dangerZones = [used[6], used[7]];
+
+          // 4 créatures style No Man's Sky
+          var creatures = [];
+          for (var ci = 0; ci < 4; ci++) {
+            creatures.push({
+              name: pick(CREATURE_PRE, rng) + pick(CREATURE_MID, rng) + pick(CREATURE_SUF, rng),
+              trait: pick(CREATURE_TRAITS, rng),
+              size: (0.4 + rng() * 5.2).toFixed(1) + ' m'
+            });
+          }
+
+          // 3 habitants / PNJ
+          var inhabitants = [];
+          for (var ni = 0; ni < 3; ni++) {
+            inhabitants.push({
+              name: pick(NPC_PRE, rng) + '-' + pick(NPC_SUF, rng),
+              species: pick(SPECIES, rng),
+              role: pick(NPC_ROLES, rng)
+            });
+          }
+
+          currentPlanet = {
+            fullSeed: fullSeed,
+            tpKey: tpKey,
+            tdKey: tdKey,
+            idStr: idStr,
+            planetInfo: planetInfo,
+            baseHue: baseHue,
+            compHue: compHue,
+            keyMode: keyMode,
+            spawn: spawn,
+            beacons: beacons,
+            dangerZones: dangerZones,
+            creatures: creatures,
+            inhabitants: inhabitants
+          };
+
+          renderUI();
+          resizeCanvas();
+        } catch (err) {
+          showError('Erreur interne lors de la génération.');
+        }
+      }
+
+      /* =====================================================================
+         5. MISE À JOUR DE L'INTERFACE
+         ===================================================================== */
+      function renderUI() {
+        var p = currentPlanet;
+        document.getElementById('seedText').textContent = p.fullSeed;
+        document.getElementById('idHeader').textContent = 'ID #' + p.idStr;
+        document.getElementById('planetColorLabel').textContent =
+          'TP ' + p.baseHue + '° / DANGER ' + p.compHue + '°';
+        document.getElementById('dangerDot').style.background = hsl(p.compHue, 82, 54);
+
+        var keySummary = '1 clé valide / 5 balises';
+        var keyClass = 'valid';
+        if (p.keyMode === 'BOSS') {
+          keySummary = '1 clé unique (BOSS)';
+          keyClass = 'critical';
+        }
+        if (p.keyMode === 'NONE') {
+          keySummary = 'Aucune clé valide (5 leurres)';
+          keyClass = '';
+        }
+
+        document.getElementById('metaGrid').innerHTML =
+          '<div class="kv-cell"><span class="kv-label">Type de planète (' + p.tpKey + ')</span><span class="kv-val">' + p.planetInfo.name + '</span></div>' +
+          '<div class="kv-cell"><span class="kv-label">Type de danger (' + p.tdKey + ')</span><span class="kv-val accent">' + TD[p.tdKey] + '</span></div>' +
+          '<div class="kv-cell"><span class="kv-label">Identifiant</span><span class="kv-val">#' + p.idStr + '</span></div>' +
+          '<div class="kv-cell"><span class="kv-label">Statut des clés</span><span class="kv-val ' + keyClass + '">' + keySummary + '</span></div>';
+
+        var objHtml =
+          '<tr>' +
+          '<td class="col-code">SPW</td>' +
+          '<td>Point d\'atterrissage</td>' +
+          '<td class="status-spawn">JOUEURS</td>' +
+          '<td class="col-coord"><span class="coord-chip">' + p.spawn + '</span></td>' +
+          '</tr>';
+
+        for (var i = 0; i < p.beacons.length; i++) {
+          var b = p.beacons[i];
+          var statusCell = b.isBoss
+            ? '<td class="status-boss">CLÉ + BOSS</td>'
+            : (b.isTrue ? '<td class="status-true">VRAIE CLÉ</td>' : '<td class="status-fake">LEURRE</td>');
+          objHtml +=
+            '<tr>' +
+            '<td class="col-code">B0' + b.index + '</td>' +
+            '<td>Balise de surface #' + b.index + '</td>' +
+            statusCell +
+            '<td class="col-coord"><span class="coord-chip">' + b.coord + '</span></td>' +
+            '</tr>';
+        }
+
+        var dangerCol = hsl(p.compHue, 82, 62);
+        for (var d = 0; d < p.dangerZones.length; d++) {
+          var dz = p.dangerZones[d];
+          objHtml +=
+            '<tr>' +
+            '<td class="col-code" style="color:' + dangerCol + ';">DZ' + (d + 1) + '</td>' +
+            '<td>Anomalie ' + TD[p.tdKey] + ' #' + (d + 1) + '</td>' +
+            '<td class="status-danger" style="color:' + dangerCol + ';">CRITIQUE</td>' +
+            '<td class="col-coord"><span class="coord-chip" style="border-color:' + dangerCol + '; color:' + dangerCol + ';">' + dz + '</span></td>' +
+            '</tr>';
+        }
+        document.getElementById('objectsList').innerHTML = objHtml;
+
+        var cHtml = '';
+        for (var ci = 0; ci < p.creatures.length; ci++) {
+          var c = p.creatures[ci];
+          cHtml +=
+            '<tr>' +
+            '<td>' + c.name + '</td>' +
+            '<td style="color:var(--muted);">' + c.trait + '</td>' +
+            '<td class="col-num">' + c.size + '</td>' +
+            '</tr>';
+        }
+        document.getElementById('creaturesList').innerHTML = cHtml;
+
+        var nHtml = '';
+        for (var ni = 0; ni < p.inhabitants.length; ni++) {
+          var n = p.inhabitants[ni];
+          nHtml +=
+            '<tr>' +
+            '<td>' + n.name + '</td>' +
+            '<td style="color:var(--muted);">' + n.species + '</td>' +
+            '<td>' + n.role + '</td>' +
+            '</tr>';
+        }
+        document.getElementById('inhabitantsList').innerHTML = nHtml;
+      }
+
+      /* =====================================================================
+         6. RENDU DU GLOBE 2.5D INTERACTIF (INSTRUMENTATION SOBRE)
+         ===================================================================== */
+      var canvas = document.getElementById('globe');
+      var ctx = canvas.getContext('2d');
+      var globeWrap = document.getElementById('globeWrap');
+
+      function updateAngleReadout() {
+        var degLon = Math.round(((rotLon * 180 / Math.PI) % 360 + 360) % 360);
+        var degLat = Math.round(rotLat * 180 / Math.PI);
+        document.getElementById('rotLonLabel').textContent = 'LON ' + ('000' + degLon).slice(-3) + '°';
+        document.getElementById('rotLatLabel').textContent = 'INC ' + (degLat >= 0 ? '+' : '-') + ('00' + Math.abs(degLat)).slice(-2) + '°';
+      }
+
+      function resizeCanvas() {
+        var w = globeWrap.clientWidth ? globeWrap.clientWidth - 40 : 360;
+        var h = globeWrap.clientHeight ? globeWrap.clientHeight - 40 : 360;
+        var size = Math.min(440, Math.max(240, Math.min(w, h)));
+        var dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(size * dpr);
+        canvas.style.width = size + 'px';
+        canvas.style.height = size + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawGlobe(size);
+      }
+
+      function project(lat, lon, R, cx, cy) {
+        var dLon = lon - rotLon;
+        var cosLat = Math.cos(lat);
+        var sinLat = Math.sin(lat);
+        var cosRot = Math.cos(rotLat);
+        var sinRot = Math.sin(rotLat);
+        return {
+          x: cx + R * cosLat * Math.sin(dLon),
+          y: cy - R * (sinLat * cosRot - cosLat * Math.cos(dLon) * sinRot),
+          z: sinLat * sinRot + cosLat * Math.cos(dLon) * cosRot
+        };
+      }
+
+      function drawGlobe(logicalSize) {
+        if (!currentPlanet) return;
+        updateAngleReadout();
+        var size = logicalSize || parseFloat(canvas.style.width) || 360;
+        var p = currentPlanet;
+        var cx = size / 2;
+        var cy = size / 2;
+        var R = size * 0.41;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Mire technique extérieure (cercle fin gradué)
+        ctx.strokeStyle = '#26262a';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R + 12, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Petits repères cardinaux
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - R - 18); ctx.lineTo(cx, cy - R - 6);
+        ctx.moveTo(cx, cy + R + 6);  ctx.lineTo(cx, cy + R + 18);
+        ctx.moveTo(cx - R - 18, cy); ctx.lineTo(cx - R - 6, cy);
+        ctx.moveTo(cx + R + 6, cy);  ctx.lineTo(cx + R + 18, cy);
+        ctx.stroke();
+
+        // Sphère principale (dégradé mat sobre selon TP)
+        var sphere = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.08, cx, cy, R);
+        sphere.addColorStop(0, hsl(p.baseHue, p.planetInfo.sat, p.planetInfo.light + 10));
+        sphere.addColorStop(0.6, hsl(p.baseHue, p.planetInfo.sat, p.planetInfo.light - 10));
+        sphere.addColorStop(1, hsl(p.baseHue, p.planetInfo.sat, 10));
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = sphere;
+        ctx.fill();
+
+        // Parallèles A-I
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 0.8;
+        for (var i = 0; i < 9; i++) {
+          var lat = ((4 - i) / 4) * 72 * (Math.PI / 180);
           ctx.beginPath();
-   
+          var started = false;
+          for (var s = 0; s <= 64; s++) {
+            var lon = (s / 64) * Math.PI * 2;
+            var pt = project(lat, lon, R, cx, cy);
+            if (pt.z > 0) {
+              if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
+              else ctx.lineTo(pt.x, pt.y);
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Méridiens 0-9
+        for (var j = 0; j < 10; j++) {
+          var lon2 = (j / 10) * Math.PI * 2;
+          ctx.beginPath();
+          var started2 = false;
+          for (var s2 = -20; s2 <= 20; s2++) {
+            var lat2 = (s2 / 20) * (Math.PI / 2);
+            var pt2 = project(lat2, lon2, R, cx, cy);
+            if (pt2.z > 0) {
+              if (!started2) { ctx.moveTo(pt2.x, pt2.y); started2 = true; }
+              else ctx.lineTo(pt2.x, pt2.y);
+            } else {
+              started2 = false;
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Zones de danger critique (couleur complémentaire +180°, style cartographique net)
+        for (var dzIdx = 0; dzIdx < p.dangerZones.length; dzIdx++) {
+          var dz = p.dangerZones[dzIdx];
+          var dLL = coordToLatLon(dz);
+          var dpt = project(dLL.lat, dLL.lon, R, cx, cy);
+          if (dpt.z > 0) {
+            var rad = (R * 0.22) * (0.65 + 0.35 * dpt.z);
+            ctx.fillStyle = hsl(p.compHue, 82, 52, 0.34);
+            ctx.strokeStyle = hsl(p.compHue, 88, 60, 0.9);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(dpt.x, dpt.y, rad, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = '600 10px monospace';
+            ctx.fillStyle = '#0b0b0c';
+            ctx.fillText('DZ' + (dzIdx + 1) + ':' + dz, dpt.x + 7, dpt.y - 5);
+            ctx.fillStyle = '#f4f4f5';
+            ctx.fillText('DZ' + (dzIdx + 1) + ':' + dz, dpt.x + 6, dpt.y - 6);
+          }
+        }
+
+        // Point d'atterrissage
+        var sLL = coordToLatLon(p.spawn);
+        var spt = project(sLL.lat, sLL.lon, R, cx, cy);
+        if (spt.z > 0) {
+          drawMarker(spt.x, spt.y, '#e4e4e7', 'SPW ' + p.spawn, true);
+        }
+
+        // 5 Balises
+        for (var bi = 0; bi < p.beacons.length; bi++) {
+          var b = p.beacons[bi];
+          var bLL = coordToLatLon(b.coord);
+          var bpt = project(bLL.lat, bLL.lon, R, cx, cy);
+          if (bpt.z > 0) {
+            var col = b.isBoss ? '#c85a53' : (b.isTrue ? '#6f9e7e' : '#71717a');
+            var lbl = b.isBoss ? 'BOSS ' + b.coord : (b.isTrue ? 'KEY ' + b.coord : 'B' + b.index + ' ' + b.coord);
+            drawMarker(bpt.x, bpt.y, col, lbl, false);
+          }
+        }
+
+        ctx.restore();
+
+        // Bordure franche du globe
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.strokeStyle = '#3a3a40';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      function drawMarker(x, y, color, label, isSquare) {
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#0b0b0c';
+        ctx.lineWidth = 1.5;
+
+        ctx.beginPath();
+        if (isSquare) {
+          ctx.rect(x - 4, y - 4, 8, 8);
+        } else {
+          ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '600 10px monospace';
+        ctx.fillStyle = '#0b0b0c';
+        ctx.fillText(label, x + 8, y + 4);
+        ctx.fillStyle = '#e4e4e7';
+        ctx.fillText(label, x + 7, y + 3);
+      }
+
+      /* =====================================================================
+         7. INTERACTIONS (BOUTONS, CLAVIER, SOURIS & TACTILE)
+         ===================================================================== */
+      document.getElementById('btnNew').addEventListener('click', generateNewPlanet);
+      document.getElementById('btnLoad').addEventListener('click', loadFromInput);
+      document.getElementById('btnCopy').addEventListener('click', copySeed);
+      document.getElementById('seedInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') loadFromInput();
+      });
+
+      var dragging = false;
+      var lastX = 0;
+      var lastY = 0;
+
+      canvas.addEventListener('mousedown', function (e) {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      window.addEventListener('mousemove', function (e) {
+        if (!dragging) return;
+        rotLon -= (e.clientX - lastX) * 0.009;
+        rotLat = Math.max(-1.2, Math.min(1.2, rotLat + (e.clientY - lastY) * 0.009));
+        lastX = e.clientX;
+        lastY = e.clientY;
+        drawGlobe();
+      });
+      window.addEventListener('mouseup', function () {
+        dragging = false;
+      });
+
+      canvas.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 1) {
+          dragging = true;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      window.addEventListener('touchmove', function (e) {
+        if (!dragging || e.touches.length !== 1) return;
+        rotLon -= (e.touches[0].clientX - lastX) * 0.009;
+        rotLat = Math.max(-1.2, Math.min(1.2, rotLat + (e.touches[0].clientY - lastY) * 0.009));
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+        drawGlobe();
+      }, { passive: true });
+      window.addEventListener('touchend', function () {
+        dragging = false;
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('load', function () {
+        generateNewPlanet();
+      });
+      if (document.readyState === 'complete') {
+        generateNewPlanet();
+      }
+    })();
+  </script>
+</body>
+</html>
